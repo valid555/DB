@@ -1,0 +1,88 @@
+-- =====================================================================
+-- PRACTICAL 8: APACHE HIVE - DYNAMIC PARTITIONING
+-- HOW TO RUN:
+--   - PART 1 -> Paste in LINUX TERMINAL (prepares CSV & opens Hive)
+--   - PART 2 -> Paste inside HIVE SHELL (hive>)
+--   - PART 3 -> Paste back in LINUX TERMINAL to verify partition folders
+--   - EXAM RULES:
+--       1. Always run both SET hive.exec.dynamic.partition lines first.
+--       2. Do NOT repeat the partition column (dept) in the main columns.
+--       3. Put the partition column (dept) LAST in the SELECT statement.
+-- =====================================================================
+
+
+# ======================================================================
+# PART 1: PASTE IN LINUX TERMINAL (Prepare CSV & launch Hive)
+# ======================================================================
+
+# Step 1: Start Hadoop if not already running
+start-dfs.sh
+start-yarn.sh
+
+# Step 2: Create emp.csv locally and check your path with pwd
+printf "1,Rahul,IT,50000\n2,Sneha,HR,45000\n3,Amit,IT,60000\n4,Meera,Finance,55000\n" > emp.csv
+pwd
+
+# Step 3: Launch Hive shell (wait for "hive>" prompt)
+hive
+
+
+-- =====================================================================
+-- PART 2: PASTE INSIDE HIVE SHELL (hive>) - NOT IN LINUX TERMINAL
+-- =====================================================================
+
+-- Step 1: Use database
+CREATE DATABASE IF NOT EXISTS company_db;
+USE company_db;
+
+-- Step 2: Create a normal (non-partitioned) staging table to hold raw CSV
+CREATE TABLE IF NOT EXISTS emp_staging (
+    emp_id INT,
+    emp_name STRING,
+    dept STRING,
+    salary INT
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE;
+
+-- Step 3: Load CSV into staging table
+-- (CHANGE /home/user/emp.csv to your exact `pwd`/emp.csv path!)
+LOAD DATA LOCAL INPATH '/home/user/emp.csv' OVERWRITE INTO TABLE emp_staging;
+SELECT * FROM emp_staging;
+
+-- Step 4: Enable dynamic partitioning (MANDATORY session settings)
+SET hive.exec.dynamic.partition = true;
+SET hive.exec.dynamic.partition.mode = nonstrict;
+
+-- Step 5: Create partitioned table (dept is ONLY inside PARTITIONED BY)
+CREATE TABLE IF NOT EXISTS emp_partitioned (
+    emp_id INT,
+    emp_name STRING,
+    salary INT
+)
+PARTITIONED BY (dept STRING)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE;
+
+-- Step 6: Insert dynamically from staging table
+-- (Partition column `dept` MUST be the LAST column in SELECT!)
+INSERT OVERWRITE TABLE emp_partitioned PARTITION (dept)
+SELECT emp_id, emp_name, salary, dept
+FROM emp_staging;
+
+-- Step 7: Verify partitions were auto-created and query one partition
+SHOW PARTITIONS emp_partitioned;
+SELECT * FROM emp_partitioned WHERE dept = 'IT';
+
+-- Step 8: Exit Hive back to Linux terminal
+quit;
+
+
+# ======================================================================
+# PART 3: PASTE BACK IN LINUX TERMINAL (See auto-created HDFS folders)
+# ======================================================================
+
+# Shows dept=Finance, dept=HR, dept=IT folders created automatically:
+hdfs dfs -ls /user/hive/warehouse/company_db.db/emp_partitioned

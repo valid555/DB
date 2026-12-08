@@ -1,0 +1,53 @@
+// =====================================================================
+// PRACTICAL 10: NEO4J GRAPH DATABASE - CYPHER QUERIES
+// HOW TO RUN (NO LINUX TERMINAL NEEDED):
+//   1. Open Neo4j Desktop -> click Start on your DBMS -> click "Open"
+//      (OR open http://localhost:7474 / Neo4j Aura in your web browser).
+//   2. Click the top query bar (`neo4j$`).
+//   3. IMPORTANT: Paste ONE QUERY BLOCK AT A TIME (Query 1 -> press
+//      Ctrl + Enter / Play button -> then clear the box -> paste Query 2).
+//      Do NOT paste all 6 queries together at once unless multi-statement
+//      mode is turned on in Neo4j Browser settings.
+// =====================================================================
+
+
+// ----- QUERY 1: PASTE & RUN THIS BLOCK FIRST (Create Nodes & Relationships) -----
+CREATE (c1:Customer {id: 1, name: 'Rahul', city: 'Mumbai'}),
+       (c2:Customer {id: 2, name: 'Sneha', city: 'Pune'}),
+       (p1:Product  {id: 101, name: 'Laptop', price: 65000}),
+       (p2:Product  {id: 102, name: 'Mouse',  price: 800}),
+       (c1)-[:BOUGHT {qty: 1, date: '2026-11-01'}]->(p1),
+       (c1)-[:BOUGHT {qty: 2, date: '2026-11-01'}]->(p2),
+       (c2)-[:BOUGHT {qty: 1, date: '2026-11-02'}]->(p2);
+
+
+// ----- QUERY 2: PASTE & RUN NEXT (View Entire Visual Graph) -----
+MATCH (n)
+RETURN n;
+
+
+// ----- QUERY 3: PASTE & RUN NEXT (Read Customers, Products & Quantities) -----
+MATCH (c:Customer)-[r:BOUGHT]->(p:Product)
+RETURN c.name AS Customer, p.name AS Product, r.qty AS Quantity, p.price AS Price;
+
+
+// ----- QUERY 4: PASTE & RUN NEXT (Filter with WHERE: price > 1000) -----
+MATCH (c:Customer)-[:BOUGHT]->(p:Product)
+WHERE p.price > 1000
+RETURN c.name AS Customer, p.name AS Product, p.price AS Price;
+
+
+// ----- QUERY 5: PASTE & RUN NEXT (Update a Node Property with SET) -----
+MATCH (c:Customer {name: 'Sneha'})
+SET c.city = 'Nashik'
+RETURN c;
+
+
+// ----- QUERY 6: PASTE & RUN NEXT (Delete One Node + Its Relationships) -----
+// (Always use DETACH DELETE so Neo4j removes connected relationships first)
+MATCH (c:Customer {name: 'Sneha'})
+DETACH DELETE c;
+
+
+// ----- OPTIONAL RESET QUERY: Clear Entire Graph to Start Fresh -----
+// MATCH (n) DETACH DELETE n;

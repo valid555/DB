@@ -1,0 +1,72 @@
+========================================================================
+PRACTICAL 9: APACHE HBASE - COLUMNAR DATABASE (CUSTOMER & PRODUCT)
+HOW TO RUN:
+  - PART 1 -> Paste in LINUX TERMINAL (starts HDFS, HBase, & HBase Shell)
+  - PART 2 -> Paste inside HBASE SHELL (hbase(main):001:0>) ONE LINE AT A TIME
+  - EXAM RULES:
+      1. NO semicolons (;) at the end of HBase commands.
+      2. ALWAYS use single quotes '...' around table, row key, column, value.
+      3. You MUST run `disable 'retail'` BEFORE `drop 'retail'`.
+========================================================================
+
+
+# ======================================================================
+# PART 1: PASTE IN LINUX TERMINAL (Start HBase & open HBase Shell)
+# ======================================================================
+
+# Step 1: Start HDFS first, then start HBase
+start-dfs.sh
+start-hbase.sh
+
+# Step 2: Confirm HMaster (and HRegionServer) appear in jps
+jps
+
+# Step 3: Open HBase Shell (wait for "hbase(main):001:0>" prompt)
+hbase shell
+
+
+# ======================================================================
+# PART 2: PASTE INSIDE HBASE SHELL (hbase>) - PASTE ONE LINE AT A TIME
+# ======================================================================
+
+# Step 1: Create table 'retail' with 2 column families: customer & product
+create 'retail', 'customer', 'product'
+
+# Step 2: Check table list and schema structure
+list
+describe 'retail'
+
+# Step 3: Insert Row 1 (Syntax: put 'table', 'row_key', 'cf:qualifier', 'value')
+put 'retail', 'r1', 'customer:name', 'Rahul'
+put 'retail', 'r1', 'customer:city', 'Mumbai'
+put 'retail', 'r1', 'product:name', 'Keyboard'
+put 'retail', 'r1', 'product:price', '1200'
+
+# Step 4: Insert Row 2
+put 'retail', 'r2', 'customer:name', 'Sneha'
+put 'retail', 'r2', 'customer:city', 'Pune'
+put 'retail', 'r2', 'product:name', 'Mouse'
+put 'retail', 'r2', 'product:price', '500'
+
+# Step 5: Display all rows and columns
+scan 'retail'
+
+# Step 6: Fetch one full row, and fetch one specific column
+get 'retail', 'r1'
+get 'retail', 'r1', {COLUMN => 'product:name'}
+
+# Step 7: Update a cell (overwrite using the exact same row key & column)
+put 'retail', 'r2', 'product:price', '550'
+get 'retail', 'r2'
+
+# Step 8: Count total rows and delete a single cell
+count 'retail'
+delete 'retail', 'r2', 'customer:city'
+scan 'retail'
+
+# Step 9: Delete table (UNCOMMENT ONLY when ready to drop the table)
+# disable 'retail'
+# drop 'retail'
+
+# Step 10: Exit HBase Shell back to Linux terminal
+exit

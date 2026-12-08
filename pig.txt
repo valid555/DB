@@ -1,0 +1,60 @@
+========================================================================
+PRACTICAL 6: APACHE PIG - WORDCOUNT
+HOW TO RUN:
+  - This file has 2 parts:
+      PART 1 -> Paste in the normal LINUX TERMINAL (bash)
+      PART 2 -> Paste inside the Pig shell (grunt>) ONLY
+  - Do NOT paste PART 1 commands into grunt>, and do NOT paste PART 2
+    commands into the Linux terminal.
+  - Every Pig command in PART 2 MUST end with a semicolon (;).
+========================================================================
+
+
+# ======================================================================
+# PART 1: PASTE IN LINUX TERMINAL (Creates input file & starts Pig)
+# ======================================================================
+
+# Step 1: Start Hadoop services (skip if already running)
+start-dfs.sh
+start-yarn.sh
+jps
+
+# Step 2: Create a sample text file on your local Linux machine
+printf "hadoop pig hive\nhadoop spark pig\nhive hbase hadoop\n" > input.txt
+
+# Step 3: Upload the file to HDFS
+hdfs dfs -mkdir -p /prac6
+hdfs dfs -put -f input.txt /prac6/
+hdfs dfs -ls /prac6
+
+# Step 4: Open Pig shell (wait until you see the "grunt>" prompt)
+#   - Use `pig` for HDFS mode (default)
+#   - Fallback: If Hadoop/YARN is slow, run `pig -x local` instead,
+#     and change '/prac6/input.txt' to 'input.txt' in PART 2 below.
+pig
+
+
+-- =====================================================================
+-- PART 2: PASTE INSIDE PIG SHELL (grunt>) - PASTE LINE BY LINE
+-- =====================================================================
+
+-- Step 1: Load each line of the file as text (chararray)
+lines = LOAD '/prac6/input.txt' AS (line:chararray);
+
+-- Step 2: Split lines into words and flatten into one word per row
+words = FOREACH lines GENERATE FLATTEN(TOKENIZE(line)) AS word;
+
+-- Step 3: Group identical words together
+grouped = GROUP words BY word;
+
+-- Step 4: Count how many times each word appears
+wordcount = FOREACH grouped GENERATE group AS word, COUNT(words) AS total_count;
+
+-- Step 5: Execute and print the WordCount result on screen
+DUMP wordcount;
+
+-- Optional: Save output to HDFS instead of just printing
+-- STORE wordcount INTO '/prac6/output';
+
+-- Step 6: Exit Pig shell back to Linux terminal
+quit;

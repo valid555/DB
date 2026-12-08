@@ -1,0 +1,95 @@
+-- =====================================================================
+-- PRACTICAL 7: APACHE HIVE - MANAGED (INTERNAL) & EXTERNAL TABLES
+-- HOW TO RUN:
+--   - PART 1 -> Paste in LINUX TERMINAL (creates CSV & opens Hive)
+--   - PART 2 -> Paste inside HIVE SHELL (hive>) line by line or block by block
+--   - PART 3 -> Paste back in LINUX TERMINAL to verify DROP TABLE difference
+--   - IMPORTANT: Replace /home/user/emp.csv in PART 2 with the exact path
+--     printed by `pwd` in PART 1 (for example: /home/hduser/emp.csv).
+-- =====================================================================
+
+
+# ======================================================================
+# PART 1: PASTE IN LINUX TERMINAL (Create CSV, upload to HDFS, open Hive)
+# ======================================================================
+
+# Step 1: Start Hadoop services (skip if already running)
+start-dfs.sh
+start-yarn.sh
+jps
+
+# Step 2: Create sample CSV file locally and note your exact folder path
+printf "1,Rahul,IT,50000\n2,Sneha,HR,45000\n3,Amit,IT,60000\n" > emp.csv
+pwd
+
+# Step 3: Create an HDFS folder and upload emp.csv for the External Table
+hdfs dfs -mkdir -p /ext_emp
+hdfs dfs -put -f emp.csv /ext_emp/
+hdfs dfs -ls /ext_emp
+
+# Step 4: Launch Hive shell (wait until you see the "hive>" prompt)
+hive
+
+
+-- =====================================================================
+-- PART 2: PASTE INSIDE HIVE SHELL (hive>) - NOT IN LINUX TERMINAL
+-- =====================================================================
+
+-- Step 1: Create and select database
+CREATE DATABASE IF NOT EXISTS company_db;
+USE company_db;
+
+-- Step 2: Create MANAGED (Internal) table
+CREATE TABLE emp_managed (
+    emp_id INT,
+    emp_name STRING,
+    dept STRING,
+    salary INT
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE;
+
+-- Step 3: Load local CSV into Managed table
+-- (CHANGE /home/user/emp.csv to your exact `pwd`/emp.csv path!)
+LOAD DATA LOCAL INPATH '/home/user/emp.csv' INTO TABLE emp_managed;
+
+-- Step 4: Query and verify Table Type = MANAGED_TABLE
+SELECT * FROM emp_managed;
+DESCRIBE FORMATTED emp_managed;
+
+-- Step 5: Create EXTERNAL table pointing to existing HDFS folder /ext_emp
+CREATE EXTERNAL TABLE emp_external (
+    emp_id INT,
+    emp_name STRING,
+    dept STRING,
+    salary INT
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE
+LOCATION '/ext_emp';
+
+-- Step 6: Query and verify Table Type = EXTERNAL_TABLE
+SELECT * FROM emp_external;
+DESCRIBE FORMATTED emp_external;
+
+-- Step 7: Drop both tables to demonstrate Managed vs External behavior
+--   emp_managed  -> deletes BOTH table metadata AND HDFS data
+--   emp_external -> deletes ONLY metadata; /ext_emp/emp.csv stays safe
+DROP TABLE emp_managed;
+DROP TABLE emp_external;
+
+-- Step 8: Exit Hive back to Linux terminal
+quit;
+
+
+# ======================================================================
+# PART 3: PASTE BACK IN LINUX TERMINAL (Verify External data survived)
+# ======================================================================
+
+# External data is STILL present in HDFS:
+hdfs dfs -ls /ext_emp
+
+# Managed table folder is GONE from Hive warehouse:
+hdfs dfs -ls /user/hive/warehouse/company_db.db
